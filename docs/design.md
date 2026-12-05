@@ -156,10 +156,22 @@ marked TODO rather than guessed.
 - **`send` is TCP-only.** PS5 elfldr listens on 9021; GoldHEN BinLoader on
   9090. No exploit logic, just a file push to an address the user provides.
 
+## Known issues
+
+- `PkgTool.Core` is a self-contained .NET binary. On distributions without ICU
+  it aborts unless `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` is set. `orbis
+  build` will set it automatically.
+- `PkgTool.Core pkg_build` links against OpenSSL 1.1. On systems that only ship
+  OpenSSL 3+ (for example Arch) it fails with `No usable version of libssl was
+  found`. `orbis doctor` should detect this and point at `openssl-1.1`; until
+  then the workaround is installing that package.
+- Both issues were reproduced while validating the OpenOrbis install: compile,
+  link, and `create-fself` succeed; `pkg_build` is the step that fails.
+
 ## Milestones
 
 1. Skeleton, clap, config, platform detection, `doctor`, `env`. Done.
-2. Registry, download/verify/extract, `toolchain` commands for OpenOrbis.
+2. Registry, download/verify/extract, `toolchain` commands for OpenOrbis. Done.
 3. ps5-payload-sdk and GoldHEN SDK entries, `env` coverage.
 4. Templates and `new`.
 5. SFO writer and `build elf|eboot|pkg`.

@@ -1,8 +1,10 @@
 mod cli;
 mod commands;
 mod config;
+mod download;
 mod error;
 mod platform;
+mod registry;
 
 use clap::Parser;
 use cli::{Cli, Command};
@@ -22,9 +24,11 @@ fn main() -> std::process::ExitCode {
 }
 
 fn run(cli: Cli) -> Result<()> {
+    let quiet = cli.quiet;
     match cli.command {
         Command::Doctor => commands::doctor::run(),
         Command::Env(args) => commands::env::run(args),
+        Command::Toolchain(args) => commands::toolchain::run(args, quiet),
     }
 }
 

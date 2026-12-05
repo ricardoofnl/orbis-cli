@@ -1,0 +1,20 @@
+# Default toolchain registry.
+#
+# Each entry is one installable version. Newest first: `orbis toolchain install
+# <name>` without a version picks the first entry for that name.
+#
+# Fields:
+#   name         toolchain id, also used as the directory name
+#   version      version label, used as the directory name
+#   url          release asset url
+#   sha256       required; install refuses to unpack on mismatch
+#   archive      "tar.gz" or "zip"
+#   strip_prefix directory inside the archive to strip before unpacking
+
+[[toolchain]]
+name = "openorbis"
+version = "v0.5.4"
+url = "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz"
+sha256 = "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526"
+archive = "tar.gz"
+strip_prefix = "OpenOrbis/PS4Toolchain"

@@ -1,0 +1,131 @@
+use std::path::Path;
+
+use anyhow::{bail, Context, Result};
+use serde::Deserialize;
+
+pub const DEFAULT_REGISTRY: &str = include_str!("../../registry/registry.toml");
+
+#[derive(Debug, Deserialize)]
+pub struct Registry {
+    #[serde(default)]
+    pub toolchain: Vec<Entry>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct Entry {
+    pub name: String,
+    pub version: String,
+    /// download url, or git remote for `kind = "git"`
+    pub url: String,
+    #[serde(default)]
+    pub sha256: Option<String>,
+    #[serde(default)]
+    pub archive: Option<Archive>,
+    /// directory prefix inside the archive to strip, e.g. `OpenOrbis/PS4Toolchain`
+    #[serde(default)]
+    pub strip_prefix: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Archive {
+    #[serde(rename = "tar.gz")]
+    TarGz,
+    Zip,
+}
+
+impl Registry {
+    pub fn load(path: Option<&Path>) -> Result<Self> {
+        match path {
+            Some(path) => {
+                let text = std::fs::read_to_string(path)
+                    .with_context(|| format!("cannot read registry {}", path.display()))?;
+                toml::from_str(&text)
+                    .with_context(|| format!("cannot parse registry {}", path.display()))
+            }
+            None => toml::from_str(DEFAULT_REGISTRY).context("built-in registry is invalid"),
+        }
+    }
+
+    /// newest entry for a name; the manifest lists newest first
+    pub fn latest(&self, name: &str) -> Option<&Entry> {
+        self.toolchain.iter().find(|e| e.name == name)
+    }
+
+    pub fn resolve(&self, spec: &Spec) -> Result<&Entry> {
+        match &spec.version {
+            Some(version) => self
+                .toolchain
+                .iter()
+                .find(|e| e.name == spec.name && &e.version == version)
+                .with_context(|| format!("{} {} is not in the registry", spec.name, version)),
+            None => self
+                .latest(&spec.name)
+                .with_context(|| format!("{} is not in the registry", spec.name)),
+        }
+    }
+
+    pub fn names(&self) -> Vec<&str> {
+        let mut names: Vec<&str> = self.toolchain.iter().map(|e| e.name.as_str()).collect();
+        names.dedup();
+        names
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Spec {
+    pub name: String,
+    pub version: Option<String>,
+}
+
+impl Spec {
+    pub fn parse(input: &str) -> Result<Self> {
+        let (name, version) = match input.split_once('@') {
+            Some((name, version)) => (name, Some(version.to_string())),
+            None => (input, None),
+        };
+        if name.is_empty() {
+            bail!("missing toolchain name; expected <name> or <name>@<version>");
+        }
+        Ok(Self {
+            name: name.to_string(),
+            version,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn builtin_registry_parses() {
+        let registry = Registry::load(None).unwrap();
+        assert!(registry.latest("openorbis").is_some());
+    }
+
+    #[test]
+    fn spec_without_version() {
+        let spec = Spec::parse("openorbis").unwrap();
+        assert_eq!(spec.name, "openorbis");
+        assert!(spec.version.is_none());
+    }
+
+    #[test]
+    fn spec_with_version() {
+        let spec = Spec::parse("openorbis@v0.5.4").unwrap();
+        assert_eq!(spec.version.as_deref(), Some("v0.5.4"));
+    }
+
+    #[test]
+    fn empty_name_is_rejected() {
+        assert!(Spec::parse("@v1").is_err());
+    }
+
+    #[test]
+    fn unknown_toolchain_errors() {
+        let registry = Registry::load(None).unwrap();
+        let err = registry.resolve(&Spec::parse("nope").unwrap()).unwrap_err();
+        assert!(err.to_string().contains("not in the registry"));
+    }
+}

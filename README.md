@@ -32,6 +32,24 @@ Implemented:
 | --- | --- |
 | `orbis doctor` | Checks platform, config, active toolchains, and build dependencies |
 | `orbis env [--shell bash\|zsh\|fish\|powershell]` | Prints environment variables for the active toolchains |
+| `orbis toolchain list` | Lists registry entries with install and active state |
+| `orbis toolchain install <name>[@version]\|all` | Downloads, verifies, and unpacks a toolchain |
+| `orbis toolchain install <name> --from-file <path>` | Installs from a local archive |
+| `orbis toolchain update [name]` | Installs the newest version and activates it |
+| `orbis toolchain use <name>@<version>` | Switches the active version |
+| `orbis toolchain remove <name>[@version]` | Deletes installed versions |
+
+State lives in `~/.orbis`:
+
+```text
+~/.orbis/
+  config.toml                     active versions
+  cache/                          downloaded archives
+  toolchains/<name>/<version>/    unpacked toolchains
+```
+
+The built-in registry is `registry/registry.toml`. Point `--registry <path>` at
+your own file to override it.
 
 Planned:
 
