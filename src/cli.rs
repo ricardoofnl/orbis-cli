@@ -39,6 +39,10 @@ pub enum Command {
     Completions(CompletionsArgs),
     /// Update orbis to the latest release
     SelfUpdate,
+    /// Send a file to a console over the local network
+    Send(SendArgs),
+    /// Manage extra toolchain registries
+    Registry(RegistryArgs),
 }
 
 #[derive(Debug, Args)]
@@ -189,4 +193,34 @@ pub struct CompletionsArgs {
     /// Shell to generate completions for
     #[arg(value_enum)]
     pub shell: clap_complete::Shell,
+}
+
+#[derive(Debug, Args)]
+pub struct SendArgs {
+    /// File to send, usually an ELF payload
+    pub file: PathBuf,
+
+    /// Console IP or hostname
+    #[arg(long, value_name = "IP")]
+    pub ip: String,
+
+    /// 9021 for elfldr, 9090 for GoldHEN BinLoader
+    #[arg(long, default_value_t = 9021)]
+    pub port: u16,
+}
+
+#[derive(Debug, Args)]
+pub struct RegistryArgs {
+    #[command(subcommand)]
+    pub command: RegistryCommand,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum RegistryCommand {
+    /// List built-in and configured registries
+    List,
+    /// Add a registry from a local path or url
+    Add { name: String, location: String },
+    /// Remove a configured registry
+    Remove { name: String },
 }

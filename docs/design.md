@@ -162,6 +162,12 @@ marked TODO rather than guessed.
   projects to build the SDK together with the plugin, so `orbis new` copies the
   installed `goldhen-sdk` checkout into `vendor/goldhen-sdk` and `orbis build`
   runs `make` there before linking.
+- **`send` is a plain TCP write.** It resolves the host, connects with a 10s
+  timeout, writes the file, and stops. No framing, no exploit logic; the
+  receiver decides what to do with the bytes.
+- **Third-party registries are merged, not loaded as code.** A registry is a
+  TOML file, local or over HTTP. Configured entries are appended after the
+  built-in ones, so the built-in toolchains always win a name collision.
 - **PS5 `.pkg` is out of scope.** An installable PS5 package needs fake signing
   and tooling outside the supported open-source SDKs. PS5 builds stop at a raw
   ELF payload, which is what elfldr consumes.
@@ -194,4 +200,4 @@ marked TODO rather than guessed.
 4. Templates and `new`. Done.
 5. SFO writer and `build elf|eboot|pkg`. Done.
 6. `validate`, completions, self-update, CI, full docs. Done.
-7. Optional: `send`, third-party registry plugins.
+7. Optional: `send`, third-party registry plugins. Done.

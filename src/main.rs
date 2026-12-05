@@ -39,6 +39,8 @@ fn run(cli: Cli) -> Result<()> {
         Command::Validate => commands::validate::run(),
         Command::Completions(args) => commands::completions::run(args.shell),
         Command::SelfUpdate => commands::self_update::run(),
+        Command::Send(args) => commands::send::run(args),
+        Command::Registry(args) => commands::registry::run(args),
     }
 }
 

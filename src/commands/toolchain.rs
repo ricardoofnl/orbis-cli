@@ -10,7 +10,13 @@ use crate::platform;
 use crate::registry::{Entry, Kind, Registry, Spec};
 
 pub fn run(args: ToolchainArgs, quiet: bool) -> Result<()> {
-    let registry = Registry::load(args.registry.as_deref())?;
+    let config = GlobalConfig::load(&config::config_path()?)?;
+    let extra: Vec<(String, String)> = config
+        .registries
+        .iter()
+        .map(|(name, location)| (name.clone(), location.clone()))
+        .collect();
+    let registry = Registry::load_all(args.registry.as_deref(), &extra)?;
     match args.command {
         ToolchainCommand::List => list(&registry),
         ToolchainCommand::Install(args) => install(&registry, args, quiet),

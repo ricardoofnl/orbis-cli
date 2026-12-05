@@ -266,3 +266,74 @@ fn validate_rejects_broken_patch() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("not valid xml"));
 }
+
+#[test]
+fn send_writes_the_file_to_a_socket() {
+    use std::io::Read;
+    use std::net::TcpListener;
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let payload = b"hello payload".to_vec();
+    let file = dir.path().join("payload.elf");
+    std::fs::write(&file, &payload).unwrap();
+
+    let receiver = std::thread::spawn(move || {
+        let (mut socket, _) = listener.accept().unwrap();
+        let mut buffer = Vec::new();
+        socket.read_to_end(&mut buffer).unwrap();
+        buffer
+    });
+
+    let mut cmd = orbis(&home);
+    cmd.args([
+        "send",
+        file.to_str().unwrap(),
+        "--ip",
+        "127.0.0.1",
+        "--port",
+        &port.to_string(),
+    ]);
+    run(&mut cmd);
+
+    assert_eq!(receiver.join().unwrap(), payload);
+}
+
+#[test]
+fn registry_add_list_remove() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+
+    let extra = dir.path().join("extra.toml");
+    std::fs::write(
+        &extra,
+        r#"
+[[toolchain]]
+name = "custom"
+version = "1.0"
+url = "https://example.com/custom.tar.gz"
+sha256 = "00"
+archive = "tar.gz"
+"#,
+    )
+    .unwrap();
+
+    let mut cmd = orbis(&home);
+    cmd.args(["registry", "add", "extra", extra.to_str().unwrap()]);
+    run(&mut cmd);
+
+    let out = run(orbis(&home).args(["registry", "list"]));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("extra"));
+
+    let out = run(orbis(&home).args(["toolchain", "list"]));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("custom"));
+
+    run(orbis(&home).args(["registry", "remove", "extra"]));
+    let out = run(orbis(&home).args(["registry", "list"]));
+    assert!(!String::from_utf8_lossy(&out.stdout).contains("extra"));
+}

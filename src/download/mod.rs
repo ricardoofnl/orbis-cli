@@ -17,11 +17,7 @@ pub fn fetch(url: &str, dest: &Path, quiet: bool) -> Result<()> {
             .with_context(|| format!("cannot create {}", parent.display()))?;
     }
 
-    let client = reqwest::blocking::Client::builder()
-        .user_agent(concat!("orbis-cli/", env!("CARGO_PKG_VERSION")))
-        .timeout(Duration::from_secs(300))
-        .build()
-        .context("cannot build http client")?;
+    let client = client()?;
 
     let mut last_error = None;
     for attempt in 1..=ATTEMPTS {
@@ -80,6 +76,23 @@ fn attempt_download(
     file.flush()?;
     bar.finish_and_clear();
     Ok(())
+}
+
+fn client() -> Result<reqwest::blocking::Client> {
+    reqwest::blocking::Client::builder()
+        .user_agent(concat!("orbis-cli/", env!("CARGO_PKG_VERSION")))
+        .timeout(Duration::from_secs(300))
+        .build()
+        .context("cannot build http client")
+}
+
+/// read a small remote file, used for registries
+pub fn fetch_text(url: &str) -> Result<String> {
+    let response = client()?.get(url).send().context("request failed")?;
+    if !response.status().is_success() {
+        bail!("server returned {}", response.status());
+    }
+    response.text().context("cannot read response")
 }
 
 fn progress(total: Option<u64>, quiet: bool) -> ProgressBar {

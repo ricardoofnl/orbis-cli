@@ -10,6 +10,10 @@ pub struct GlobalConfig {
     /// active version per toolchain name, e.g. `openorbis = "v0.5.4"`
     #[serde(default)]
     pub active: BTreeMap<String, String>,
+
+    /// extra registries, name -> local path or url
+    #[serde(default)]
+    pub registries: BTreeMap<String, String>,
 }
 
 impl GlobalConfig {

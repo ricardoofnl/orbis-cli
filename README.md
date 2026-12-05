@@ -58,6 +58,10 @@ Implemented:
 | `orbis validate` | Checks `orbis.toml`, `sce_sys`, and cheat or patch files |
 | `orbis completions <shell>` | Prints shell completions |
 | `orbis self-update` | Updates the binary from the latest GitHub release |
+| `orbis send <file> --ip <ip> [--port 9021]` | Sends a file to your console over TCP |
+| `orbis registry list` | Lists built-in and configured registries |
+| `orbis registry add <name> <path-or-url>` | Adds a third-party registry |
+| `orbis registry remove <name>` | Removes a configured registry |
 
 ### Templates
 
@@ -101,11 +105,17 @@ PS5 payloads are raw ELF files pushed to an ELF loader on port 9021. There is no
 tools that are not part of the open-source SDKs this project supports, so
 `orbis` deliberately does not do it.
 
-Planned:
+### Sending to a console
 
-```text
-orbis send <file> --ip <ip> --port <port>
-```
+`orbis send` pushes a file over plain TCP. Use port 9021 for elfldr and 9090 for
+GoldHEN BinLoader. The console must already be listening; `orbis` does not
+exploit or jailbreak anything.
+
+### Third-party registries
+
+`orbis registry add <name> <path-or-url>` stores an extra manifest in
+`~/.orbis/config.toml`. Entries from configured registries are merged after the
+built-in ones, so a third party can add new toolchains without forking.
 
 ## Docs
 

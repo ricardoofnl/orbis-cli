@@ -2,7 +2,16 @@
 
 The default registry is `registry/registry.toml`. It is embedded into the
 binary at build time, so a change there ships with the next release. Users can
-also pass `--registry <path>` to load a different file.
+also pass `--registry <path>` to load a different file, or register a third-party
+manifest once:
+
+```bash
+orbis registry add my-registry ./my-registry.toml
+orbis registry add my-registry https://example.com/registry.toml
+```
+
+Configured registries are merged after the built-in one. On a name collision the
+built-in entry wins.
 
 Each entry is one installable version. Entries are listed newest first: when a
 user runs `orbis toolchain install <name>` without a version, the first entry

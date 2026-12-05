@@ -66,6 +66,24 @@ impl Registry {
         }
     }
 
+    /// built-in (or `--registry`) entries first, then every configured registry
+    pub fn load_all(path: Option<&Path>, extra: &[(String, String)]) -> Result<Self> {
+        let mut registry = Self::load(path)?;
+        for (name, location) in extra {
+            let text = if location.starts_with("http://") || location.starts_with("https://") {
+                crate::download::fetch_text(location)
+                    .with_context(|| format!("cannot fetch registry {name}"))?
+            } else {
+                std::fs::read_to_string(location)
+                    .with_context(|| format!("cannot read registry {name} at {location}"))?
+            };
+            let extra: Registry =
+                toml::from_str(&text).with_context(|| format!("cannot parse registry {name}"))?;
+            registry.toolchain.extend(extra.toolchain);
+        }
+        Ok(registry)
+    }
+
     /// newest entry for a name; the manifest lists newest first
     pub fn latest(&self, name: &str) -> Option<&Entry> {
         self.toolchain.iter().find(|e| e.name == name)
@@ -132,6 +150,29 @@ mod tests {
         assert_eq!(entry.kind, Kind::Git);
         assert!(entry.rev.is_some());
         assert_eq!(entry.requires, ["openorbis"]);
+    }
+
+    #[test]
+    fn extra_registries_are_appended() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("extra.toml");
+        std::fs::write(
+            &path,
+            r#"
+[[toolchain]]
+name = "custom"
+version = "1.0"
+url = "https://example.com/custom.tar.gz"
+sha256 = "00"
+archive = "tar.gz"
+"#,
+        )
+        .unwrap();
+
+        let registry =
+            Registry::load_all(None, &[("extra".to_string(), path.display().to_string())]).unwrap();
+        assert!(registry.latest("custom").is_some());
+        assert!(registry.latest("openorbis").is_some());
     }
 
     #[test]
