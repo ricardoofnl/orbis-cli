@@ -8,8 +8,9 @@ One binary that replaces the pile of manual steps behind a typical homebrew
 build: install the toolchain, scaffold a project, build an ELF or a `.pkg`,
 validate the result, and push a payload to your own console.
 
-> Status: early development. Milestones 1 to 5 are done. Commands listed under
-> "Planned" are not implemented yet.
+> Status: beta (0.1.0). All planned milestones are implemented: toolchain
+> installs, project templates, builds, SFO editing, validation, and sending to a
+> console. The CLI surface and the registry format may still change before 1.0.
 
 ## Why
 
