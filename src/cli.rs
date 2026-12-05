@@ -25,6 +25,14 @@ pub enum Command {
     Env(EnvArgs),
     /// Install and switch between toolchains
     Toolchain(ToolchainArgs),
+    /// Create a new project from a template
+    New(NewArgs),
+    /// List available project templates
+    Template(TemplateArgs),
+    /// Build the project in the current directory
+    Build(BuildArgs),
+    /// Read and write param.sfo files
+    Sfo(SfoArgs),
 }
 
 #[derive(Debug, Args)]
@@ -83,4 +91,89 @@ pub struct InstallArgs {
     /// Install from a local archive instead of downloading
     #[arg(long, value_name = "PATH")]
     pub from_file: Option<PathBuf>,
+}
+
+#[derive(Debug, Args)]
+pub struct NewArgs {
+    /// Project directory name
+    pub name: String,
+
+    /// Template to use; see `orbis template list`
+    #[arg(short, long, value_name = "TEMPLATE")]
+    pub template: String,
+
+    /// Target platform, used for default title ids
+    #[arg(long, value_enum)]
+    pub platform: Option<Platform>,
+
+    /// Human readable title
+    #[arg(long)]
+    pub title: Option<String>,
+
+    /// Nine character title id, e.g. CUSA00000
+    #[arg(long, value_name = "ID")]
+    pub title_id: Option<String>,
+
+    /// Author name written into generated files
+    #[arg(long)]
+    pub author: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, ValueEnum)]
+pub enum Platform {
+    Ps4,
+    Ps5,
+}
+
+#[derive(Debug, Args)]
+pub struct TemplateArgs {
+    #[command(subcommand)]
+    pub command: TemplateCommand,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum TemplateCommand {
+    /// List available templates
+    List,
+}
+
+#[derive(Debug, Args)]
+pub struct BuildArgs {
+    /// elf, eboot, pkg, prx, or all
+    pub target: Option<String>,
+
+    /// Build with optimizations
+    #[arg(long)]
+    pub release: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct SfoArgs {
+    #[command(subcommand)]
+    pub command: SfoCommand,
+}
+
+#[derive(Debug, Subcommand)]
+pub enum SfoCommand {
+    /// Print every key in a param.sfo
+    Dump { file: PathBuf },
+    /// Create a minimal game param.sfo
+    New {
+        file: PathBuf,
+        #[arg(long)]
+        title: String,
+        #[arg(long, value_name = "ID")]
+        title_id: String,
+        #[arg(long, value_name = "ID")]
+        content_id: String,
+    },
+    /// Set one key in a param.sfo
+    Edit {
+        file: PathBuf,
+        key: String,
+        value: String,
+        /// Store the value as a u32 instead of a string
+        #[arg(long)]
+        int: bool,
+    },
 }

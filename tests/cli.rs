@@ -122,3 +122,90 @@ fn checksum_mismatch_is_rejected() {
     assert!(stderr.contains("checksum mismatch"), "got: {stderr}");
     assert!(!home.join(".orbis/toolchains/openorbis/v0.5.4").exists());
 }
+
+fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let path = entry.unwrap().path();
+        if path.is_dir() {
+            walk(&path, out);
+        } else {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn templates_scaffold_without_leftover_placeholders() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let work = dir.path().join("work");
+    std::fs::create_dir_all(&work).unwrap();
+
+    for template in ["ps4-homebrew-hello", "ps5-payload-hello", "cheat", "patch"] {
+        let name = format!("proj-{template}");
+        let mut cmd = orbis(&home);
+        cmd.current_dir(&work).args([
+            "new",
+            &name,
+            "--template",
+            template,
+            "--title-id",
+            "CUSA12345",
+        ]);
+        run(&mut cmd);
+
+        let project = work.join(&name);
+        assert!(
+            project.join("orbis.toml").is_file(),
+            "{template} has no orbis.toml"
+        );
+
+        let mut files = Vec::new();
+        walk(&project, &mut files);
+        for file in files {
+            if let Ok(text) = std::fs::read_to_string(&file) {
+                assert!(
+                    !text.contains("{{"),
+                    "{} still has a placeholder",
+                    file.display()
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn new_refuses_to_overwrite() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let work = dir.path().join("work");
+    std::fs::create_dir_all(&work).unwrap();
+
+    let mut cmd = orbis(&home);
+    cmd.current_dir(&work).args([
+        "new",
+        "demo",
+        "--template",
+        "patch",
+        "--title-id",
+        "CUSA12345",
+    ]);
+    run(&mut cmd);
+
+    let output = orbis(&home)
+        .current_dir(&work)
+        .args([
+            "new",
+            "demo",
+            "--template",
+            "patch",
+            "--title-id",
+            "CUSA12345",
+        ])
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("already exists"));
+}

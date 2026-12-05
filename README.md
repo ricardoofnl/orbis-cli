@@ -6,8 +6,8 @@ One binary that replaces the pile of manual steps behind a typical homebrew
 build: install the toolchain, scaffold a project, build an ELF or a `.pkg`,
 validate the result, and push a payload to your own console.
 
-> Status: early development. Milestone 1 (skeleton, `doctor`, `env`) is done.
-> Commands listed under "Planned" are not implemented yet.
+> Status: early development. Milestones 1 to 5 are done. Commands listed under
+> "Planned" are not implemented yet.
 
 ## Why
 
@@ -24,6 +24,15 @@ Not published yet. Build from source:
 cargo install --path .
 ```
 
+## Quickstart
+
+```bash
+orbis toolchain install all
+orbis new hello --template ps4-homebrew-hello --title-id CUSA12345
+cd hello
+orbis build
+```
+
 ## Commands
 
 Implemented:
@@ -38,6 +47,25 @@ Implemented:
 | `orbis toolchain update [name]` | Installs the newest version and activates it |
 | `orbis toolchain use <name>@<version>` | Switches the active version |
 | `orbis toolchain remove <name>[@version]` | Deletes installed versions |
+| `orbis template list` | Lists project templates |
+| `orbis new <name> --template <kind>` | Creates a project from a template |
+| `orbis build [elf\|eboot\|pkg\|prx] [--release]` | Builds the project in the current directory |
+| `orbis sfo dump <file>` | Prints every key in a `param.sfo` |
+| `orbis sfo new <file> --title ...` | Creates a minimal game `param.sfo` |
+| `orbis sfo edit <file> <key> <value> [--int]` | Sets one key in a `param.sfo` |
+
+### Templates
+
+| Template | Output |
+| --- | --- |
+| `ps4-homebrew-hello` | OpenOrbis app: ELF, `eboot.bin`, `.pkg` |
+| `ps5-payload-hello` | ps5-payload-sdk payload: raw ELF |
+| `goldhen-plugin` | GoldHEN plugin with the SDK source vendored into `vendor/goldhen-sdk` |
+| `cheat` | GoldHEN cheat in `.json` and `.shn` form |
+| `patch` | GoldHEN patch XML |
+
+`orbis new` writes `orbis.toml`, a `Makefile`, and a `README.md` into every
+project. `orbis build` reads `orbis.toml`, so the Makefile is optional.
 
 State lives in `~/.orbis`:
 
@@ -54,13 +82,23 @@ verified) or git repositories pinned to a commit. The GoldHEN SDK has no
 releases, so it is cloned at a pinned commit and built with `make`; OpenOrbis
 must be installed and active first.
 
+### PS4 packaging
+
+`orbis build pkg` writes `sce_sys/param.sfo` with the native SFO writer, then
+runs `create-gp4` and `PkgTool.Core`. `PkgTool.Core` needs OpenSSL 1.1. On
+systems that only ship OpenSSL 3 or 4 the command stops with an actionable
+error; install `openssl-1.1` or use `orbis build eboot`.
+
+### PS5 packaging
+
+PS5 payloads are raw ELF files pushed to an ELF loader on port 9021. There is no
+`pkg` step for them. Building an installable PS5 package needs fake signing and
+tools that are not part of the open-source SDKs this project supports, so
+`orbis` deliberately does not do it.
+
 Planned:
 
 ```text
-orbis toolchain list|install|update|remove|use
-orbis new <name> --template <kind> [--platform ps4|ps5]
-orbis build [elf|eboot|pkg] [--release]
-orbis sfo new|edit|dump
 orbis validate
 orbis send <file> --ip <ip> --port <port>
 orbis completions <shell>

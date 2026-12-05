@@ -155,6 +155,16 @@ marked TODO rather than guessed.
 - **Checksums are mandatory.** A registry entry without a sha256 is rejected.
 - **`send` is TCP-only.** PS5 elfldr listens on 9021; GoldHEN BinLoader on
   9090. No exploit logic, just a file push to an address the user provides.
+- **Templates are embedded.** `include_dir!` bakes `templates/` into the binary,
+  so a single static binary can scaffold without a data directory. Placeholders
+  are plain `{{name}}` replacement, not a template language.
+- **The GoldHEN plugin template vendors the SDK source.** The SDK README asks
+  projects to build the SDK together with the plugin, so `orbis new` copies the
+  installed `goldhen-sdk` checkout into `vendor/goldhen-sdk` and `orbis build`
+  runs `make` there before linking.
+- **PS5 `.pkg` is out of scope.** An installable PS5 package needs fake signing
+  and tooling outside the supported open-source SDKs. PS5 builds stop at a raw
+  ELF payload, which is what elfldr consumes.
 
 ## Known issues
 
@@ -170,13 +180,16 @@ marked TODO rather than guessed.
 - Verified after M3: `ps5-payload-sdk` builds `samples/hello_world` into a
   112 KB ELF, and the GoldHEN SDK builds `libGoldHEN_Hook.a` plus
   `build/crtprx.o` against the installed OpenOrbis toolchain.
+- Verified after M5: the generated `param.sfo` is accepted by LibOrbisPkg's own
+  `sfo_listentries`; the PS4 template builds ELF and `eboot.bin`; the PS5
+  template builds a 112 KB ELF; the plugin template builds a 52 KB `.prx`.
 
 ## Milestones
 
 1. Skeleton, clap, config, platform detection, `doctor`, `env`. Done.
 2. Registry, download/verify/extract, `toolchain` commands for OpenOrbis. Done.
 3. ps5-payload-sdk and GoldHEN SDK entries, `env` coverage. Done.
-4. Templates and `new`.
-5. SFO writer and `build elf|eboot|pkg`.
+4. Templates and `new`. Done.
+5. SFO writer and `build elf|eboot|pkg`. Done.
 6. `validate`, completions, self-update, CI, full docs.
 7. Optional: `send`, third-party registry plugins.

@@ -4,7 +4,10 @@ mod config;
 mod download;
 mod error;
 mod platform;
+mod project;
 mod registry;
+mod scaffold;
+mod sfo;
 
 use clap::Parser;
 use cli::{Cli, Command};
@@ -29,6 +32,10 @@ fn run(cli: Cli) -> Result<()> {
         Command::Doctor => commands::doctor::run(),
         Command::Env(args) => commands::env::run(args),
         Command::Toolchain(args) => commands::toolchain::run(args, quiet),
+        Command::New(args) => commands::new::run(args),
+        Command::Template(args) => commands::template::run(args),
+        Command::Build(args) => commands::build::run(args),
+        Command::Sfo(args) => commands::sfo::run(args),
     }
 }
 

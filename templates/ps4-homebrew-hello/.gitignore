@@ -1,0 +1,5 @@
+build/
+pkg/
+sce_sys/param.sfo
+*.gp4
+*.pkg
