@@ -15,7 +15,7 @@ pub fn run(args: RegistryArgs) -> Result<()> {
 fn list() -> Result<()> {
     let config = GlobalConfig::load(&config::config_path()?)?;
     println!("{:<12} LOCATION", "NAME");
-    println!("{:<12} {}", "builtin", "embedded");
+    println!("{:<12} embedded", "builtin");
     for (name, location) in &config.registries {
         println!("{name:<12} {location}");
     }
@@ -26,10 +26,11 @@ fn add(name: &str, location: &str) -> Result<()> {
     if name == "builtin" {
         bail!("builtin is reserved");
     }
-    if !location.starts_with("http://") && !location.starts_with("https://") {
-        if !std::path::Path::new(location).is_file() {
-            bail!("{location} does not exist");
-        }
+    if !location.starts_with("http://")
+        && !location.starts_with("https://")
+        && !std::path::Path::new(location).is_file()
+    {
+        bail!("{location} does not exist");
     }
     // fail early on a broken manifest
     Registry::load_all(None, &[(name.to_string(), location.to_string())])?;
