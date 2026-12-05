@@ -83,7 +83,7 @@ fn install_list_use_remove_roundtrip() {
         registry.to_str().unwrap(),
     ]));
 
-    let tool = home.join(".orbis/toolchains/openorbis/v0.5.4/bin/tool");
+    let tool = home.join("toolchains/openorbis/v0.5.4/bin/tool");
     assert!(tool.is_file(), "toolchain was not unpacked");
 
     let out = run(orbis(&home).args(["toolchain", "list"]));
@@ -95,7 +95,7 @@ fn install_list_use_remove_roundtrip() {
     assert!(stdout.contains("v0.5.4"));
 
     run(orbis(&home).args(["toolchain", "remove", "openorbis"]));
-    assert!(!home.join(".orbis/toolchains/openorbis/v0.5.4").exists());
+    assert!(!home.join("toolchains/openorbis/v0.5.4").exists());
 }
 
 #[test]
@@ -123,7 +123,7 @@ fn checksum_mismatch_is_rejected() {
     assert!(!output.status.success());
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(stderr.contains("checksum mismatch"), "got: {stderr}");
-    assert!(!home.join(".orbis/toolchains/openorbis/v0.5.4").exists());
+    assert!(!home.join("toolchains/openorbis/v0.5.4").exists());
 }
 
 fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
