@@ -33,15 +33,23 @@ jobs:
           targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@v2
       - run: cargo build --release --target ${{ matrix.target }}
-      - name: Stage asset
+      - name: Package zip
         shell: bash
         run: |
+          mkdir -p dist
           cp "target/${{ matrix.target }}/release/orbis${{ matrix.ext }}" \
-             "orbis-${{ matrix.target }}${{ matrix.ext }}"
+             "dist/orbiscli${{ matrix.ext }}"
+          cd dist
+          if command -v zip >/dev/null 2>&1; then
+            zip -q "orbiscli-${{ matrix.target }}.zip" "orbiscli${{ matrix.ext }}"
+          else
+            powershell -NoProfile -Command \
+              "Compress-Archive -Path 'orbiscli${{ matrix.ext }}' -DestinationPath 'orbiscli-${{ matrix.target }}.zip'"
+          fi
       - uses: actions/upload-artifact@v4
         with:
-          name: orbis-${{ matrix.target }}
-          path: orbis-${{ matrix.target }}${{ matrix.ext }}
+          name: orbiscli-${{ matrix.target }}
+          path: dist/orbiscli-${{ matrix.target }}.zip
 
   release:
     needs: build
@@ -53,6 +61,6 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          files: dist/*
+          files: dist/*.zip
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, 'beta') }}

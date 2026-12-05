@@ -21,10 +21,19 @@ that into a handful of commands with clear errors.
 
 ## Install
 
-Not published yet. Build from source:
+Download `orbiscli-<target>.zip` from the latest release, unzip it, and put the
+`orbiscli` binary on your `PATH`.
+
+Or build from source:
 
 ```bash
 cargo install --path .
+```
+
+macOS marks downloaded binaries as quarantined. If Gatekeeper refuses to run it:
+
+```bash
+xattr -d com.apple.quarantine ./orbiscli
 ```
 
 ## Quickstart
