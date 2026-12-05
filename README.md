@@ -2,6 +2,8 @@
 
 The Swiss Army Knife for PS4 & PS5 homebrew development.
 
+Repository: https://github.com/ricardoofnl/orbis-cli
+
 One binary that replaces the pile of manual steps behind a typical homebrew
 build: install the toolchain, scaffold a project, build an ELF or a `.pkg`,
 validate the result, and push a payload to your own console.
@@ -121,4 +123,4 @@ exploit-hosting features.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+GNU General Public License v3.0 only. See [LICENSE](LICENSE).

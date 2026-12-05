@@ -3,9 +3,9 @@ name = "orbis-cli"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.75"
-license = "MIT"
+license = "GPL-3.0-only"
 description = "The Swiss Army Knife for PS4 & PS5 homebrew development."
-repository = "https://github.com/orbis-cli/orbis-cli"
+repository = "https://github.com/ricardoofnl/orbis-cli"
 readme = "README.md"
 
 [[bin]]

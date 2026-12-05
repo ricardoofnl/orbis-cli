@@ -3,7 +3,7 @@
 ## Setup
 
 ```bash
-git clone <repo>
+git clone https://github.com/ricardoofnl/orbis-cli
 cd orbis-cli
 cargo build
 cargo test
