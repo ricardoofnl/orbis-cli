@@ -1,4 +1,5 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use anyhow::{bail, Context, Result};
 
@@ -6,7 +7,7 @@ use crate::cli::{InstallArgs, ToolchainArgs, ToolchainCommand};
 use crate::config::{self, GlobalConfig};
 use crate::download;
 use crate::platform;
-use crate::registry::{Registry, Spec};
+use crate::registry::{Entry, Kind, Registry, Spec};
 
 pub fn run(args: ToolchainArgs, quiet: bool) -> Result<()> {
     let registry = Registry::load(args.registry.as_deref())?;
@@ -68,7 +69,7 @@ fn install(registry: &Registry, args: InstallArgs, quiet: bool) -> Result<()> {
 fn install_one(
     registry: &Registry,
     spec: &Spec,
-    from_file: Option<&std::path::Path>,
+    from_file: Option<&Path>,
     quiet: bool,
 ) -> Result<()> {
     let entry = registry.resolve(spec)?;
@@ -81,6 +82,45 @@ fn install_one(
         return Ok(());
     }
 
+    if from_file.is_some() && entry.kind == Kind::Git {
+        bail!("--from-file only works with archive toolchains");
+    }
+
+    let parent = dir.parent().context("toolchain dir has no parent")?;
+    std::fs::create_dir_all(parent)
+        .with_context(|| format!("cannot create {}", parent.display()))?;
+
+    let staging = tempfile::Builder::new()
+        .prefix(".staging-")
+        .tempdir_in(parent)
+        .context("cannot create staging directory")?;
+
+    match entry.kind {
+        Kind::Archive => fetch_archive(entry, &home, from_file, staging.path(), quiet)?,
+        Kind::Git => clone_git(entry, staging.path())?,
+    }
+    run_post_install(entry, staging.path())?;
+
+    let staging = staging.keep();
+    std::fs::rename(&staging, &dir)
+        .with_context(|| format!("cannot move toolchain into {}", dir.display()))?;
+
+    println!(
+        "installed {} {} at {}",
+        entry.name,
+        entry.version,
+        dir.display()
+    );
+    activate_if_unset(&entry.name, &entry.version)
+}
+
+fn fetch_archive(
+    entry: &Entry,
+    home: &Path,
+    from_file: Option<&Path>,
+    dest: &Path,
+    quiet: bool,
+) -> Result<()> {
     let archive = entry
         .archive
         .with_context(|| format!("{} {} has no archive type", entry.name, entry.version))?;
@@ -110,32 +150,95 @@ fn install_one(
         }
     };
 
-    let parent = dir.parent().context("toolchain dir has no parent")?;
-    std::fs::create_dir_all(parent)
-        .with_context(|| format!("cannot create {}", parent.display()))?;
+    download::extract::extract(archive, &file, dest, entry.strip_prefix.as_deref())
+}
 
-    let staging = tempfile::Builder::new()
-        .prefix(".staging-")
-        .tempdir_in(parent)
-        .context("cannot create staging directory")?;
-    download::extract::extract(
-        archive,
-        &file,
-        staging.path(),
-        entry.strip_prefix.as_deref(),
+fn clone_git(entry: &Entry, dest: &Path) -> Result<()> {
+    let git = which::which("git").context("git is required to install this toolchain")?;
+    let rev = entry.rev.as_deref().unwrap_or("HEAD");
+
+    git_run(&git, &["init", "-q"], Some(dest))?;
+    git_run(&git, &["remote", "add", "origin", &entry.url], Some(dest))?;
+    git_run(&git, &["fetch", "--depth", "1", "origin", rev], Some(dest))?;
+    git_run(
+        &git,
+        &["checkout", "-q", "--detach", "FETCH_HEAD"],
+        Some(dest),
     )?;
 
-    let staging = staging.keep();
-    std::fs::rename(&staging, &dir)
-        .with_context(|| format!("cannot move toolchain into {}", dir.display()))?;
+    let _ = std::fs::remove_dir_all(dest.join(".git"));
+    Ok(())
+}
 
-    println!(
-        "installed {} {} at {}",
-        entry.name,
-        entry.version,
-        dir.display()
-    );
-    activate_if_unset(&entry.name, &entry.version)
+fn git_run(git: &Path, args: &[&str], dir: Option<&Path>) -> Result<()> {
+    let mut command = Command::new(git);
+    command.args(args);
+    if let Some(dir) = dir {
+        command.current_dir(dir);
+    }
+    let output = command
+        .output()
+        .with_context(|| format!("cannot run git {}", args.join(" ")))?;
+    if !output.status.success() {
+        bail!(
+            "git {} failed: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    Ok(())
+}
+
+fn run_post_install(entry: &Entry, dir: &Path) -> Result<()> {
+    if entry.post_install.is_empty() {
+        return Ok(());
+    }
+    let env = toolchain_env(&entry.requires)?;
+    for command in &entry.post_install {
+        let mut cmd = shell(command);
+        cmd.current_dir(dir).envs(env.iter().map(|(k, v)| (k, v)));
+        let status = cmd
+            .status()
+            .with_context(|| format!("cannot run `{command}`"))?;
+        if !status.success() {
+            bail!("`{command}` failed with {status}");
+        }
+    }
+    Ok(())
+}
+
+fn shell(command: &str) -> Command {
+    if cfg!(windows) {
+        let mut cmd = Command::new("cmd");
+        cmd.args(["/C", command]);
+        cmd
+    } else {
+        let mut cmd = Command::new("sh");
+        cmd.args(["-c", command]);
+        cmd
+    }
+}
+
+fn toolchain_env(requires: &[String]) -> Result<Vec<(String, String)>> {
+    if requires.is_empty() {
+        return Ok(Vec::new());
+    }
+    let home = config::orbis_home()?;
+    let config = GlobalConfig::load(&config::config_path()?)?;
+    let mut env = Vec::new();
+    for name in requires {
+        let version = config.active.get(name).with_context(|| {
+            format!("{name} must be installed and active before this toolchain")
+        })?;
+        let var = platform::env_var_for(name)
+            .with_context(|| format!("no environment variable known for {name}"))?;
+        let dir = platform::toolchain_dir(&home, name, version);
+        if !dir.is_dir() {
+            bail!("{name} {version} is not installed; run `orbis toolchain install {name}`");
+        }
+        env.push((var.to_string(), dir.display().to_string()));
+    }
+    Ok(env)
 }
 
 fn activate_if_unset(name: &str, version: &str) -> Result<()> {

@@ -15,8 +15,13 @@ pub struct Registry {
 pub struct Entry {
     pub name: String,
     pub version: String,
-    /// download url, or git remote for `kind = "git"`
+    /// release asset url, or git remote for `kind = "git"`
     pub url: String,
+    #[serde(default)]
+    pub kind: Kind,
+    /// commit, tag, or branch to check out for `kind = "git"`
+    #[serde(default)]
+    pub rev: Option<String>,
     #[serde(default)]
     pub sha256: Option<String>,
     #[serde(default)]
@@ -24,6 +29,20 @@ pub struct Entry {
     /// directory prefix inside the archive to strip, e.g. `OpenOrbis/PS4Toolchain`
     #[serde(default)]
     pub strip_prefix: Option<String>,
+    /// toolchains that must be installed and active first
+    #[serde(default)]
+    pub requires: Vec<String>,
+    /// commands run inside the install dir after unpacking
+    #[serde(default)]
+    pub post_install: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    #[default]
+    Archive,
+    Git,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -102,6 +121,17 @@ mod tests {
     fn builtin_registry_parses() {
         let registry = Registry::load(None).unwrap();
         assert!(registry.latest("openorbis").is_some());
+        assert!(registry.latest("ps5-sdk").is_some());
+        assert!(registry.latest("goldhen-sdk").is_some());
+    }
+
+    #[test]
+    fn goldhen_is_a_git_entry() {
+        let registry = Registry::load(None).unwrap();
+        let entry = registry.latest("goldhen-sdk").unwrap();
+        assert_eq!(entry.kind, Kind::Git);
+        assert!(entry.rev.is_some());
+        assert_eq!(entry.requires, ["openorbis"]);
     }
 
     #[test]

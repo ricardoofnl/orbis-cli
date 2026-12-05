@@ -4,7 +4,7 @@
 
 A single cross-platform binary for PS4/PS5 homebrew development: install the
 community toolchains, scaffold projects, build artifacts, and validate them.
-Scope is deliberately narrow — PS4/PS5 homebrew only.
+Scope is deliberately narrow: PS4/PS5 homebrew only.
 
 ## Goals
 
@@ -167,12 +167,15 @@ marked TODO rather than guessed.
   then the workaround is installing that package.
 - Both issues were reproduced while validating the OpenOrbis install: compile,
   link, and `create-fself` succeed; `pkg_build` is the step that fails.
+- Verified after M3: `ps5-payload-sdk` builds `samples/hello_world` into a
+  112 KB ELF, and the GoldHEN SDK builds `libGoldHEN_Hook.a` plus
+  `build/crtprx.o` against the installed OpenOrbis toolchain.
 
 ## Milestones
 
 1. Skeleton, clap, config, platform detection, `doctor`, `env`. Done.
 2. Registry, download/verify/extract, `toolchain` commands for OpenOrbis. Done.
-3. ps5-payload-sdk and GoldHEN SDK entries, `env` coverage.
+3. ps5-payload-sdk and GoldHEN SDK entries, `env` coverage. Done.
 4. Templates and `new`.
 5. SFO writer and `build elf|eboot|pkg`.
 6. `validate`, completions, self-update, CI, full docs.

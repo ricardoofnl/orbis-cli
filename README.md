@@ -13,7 +13,7 @@ validate the result, and push a payload to your own console.
 
 Setting up PS4/PS5 homebrew tooling means reading several repos, downloading
 archives by hand, exporting environment variables, and remembering the order of
-`clang` → `ld.lld` → `create-fself` → `create-gp4` → `PkgTool`. `orbis` turns
+`clang` -> `ld.lld` -> `create-fself` -> `create-gp4` -> `PkgTool`. `orbis` turns
 that into a handful of commands with clear errors.
 
 ## Install
@@ -49,7 +49,10 @@ State lives in `~/.orbis`:
 ```
 
 The built-in registry is `registry/registry.toml`. Point `--registry <path>` at
-your own file to override it.
+your own file to override it. Entries are either release archives (checksum
+verified) or git repositories pinned to a commit. The GoldHEN SDK has no
+releases, so it is cloned at a pinned commit and built with `make`; OpenOrbis
+must be installed and active first.
 
 Planned:
 

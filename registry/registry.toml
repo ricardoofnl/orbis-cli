@@ -6,10 +6,14 @@
 # Fields:
 #   name         toolchain id, also used as the directory name
 #   version      version label, used as the directory name
-#   url          release asset url
-#   sha256       required; install refuses to unpack on mismatch
+#   kind         "archive" (default) or "git"
+#   url          release asset url, or git remote for kind = "git"
+#   rev          commit, tag, or branch to check out for kind = "git"
+#   sha256       required for archives; install refuses to unpack on mismatch
 #   archive      "tar.gz" or "zip"
 #   strip_prefix directory inside the archive to strip before unpacking
+#   requires     toolchains that must be installed and active first
+#   post_install commands run inside the install dir after unpacking
 
 [[toolchain]]
 name = "openorbis"
@@ -18,3 +22,20 @@ url = "https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0
 sha256 = "3c7cd5bb593ca74fa1c13fd59f3938dc0fc07985167f7275063019e63abe4526"
 archive = "tar.gz"
 strip_prefix = "OpenOrbis/PS4Toolchain"
+
+[[toolchain]]
+name = "ps5-sdk"
+version = "v0.50"
+url = "https://github.com/ps5-payload-dev/sdk/releases/download/v0.50/ps5-payload-sdk.zip"
+sha256 = "2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2"
+archive = "zip"
+strip_prefix = "ps5-payload-sdk"
+
+[[toolchain]]
+name = "goldhen-sdk"
+version = "bcea3c7"
+kind = "git"
+url = "https://github.com/GoldHEN/GoldHEN_Plugins_SDK"
+rev = "bcea3c7ef01dac6d7f9f49ebf9e90fe66d86f5f7"
+requires = ["openorbis"]
+post_install = ["make"]
