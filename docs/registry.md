@@ -74,4 +74,3 @@ Templates live in `templates/<name>/` and are embedded with `include_dir!`.
    description.
 5. Add the template name to the integration test list in `tests/cli.rs`.
 
-Templates must stay ASCII only.

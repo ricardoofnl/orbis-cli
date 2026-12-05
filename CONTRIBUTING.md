@@ -40,7 +40,6 @@ Adding a toolchain or a template is described in
 - Keep changes focused. One topic per pull request.
 - No `unwrap()` on production paths. Tests may use it.
 - Error messages must say what failed and what to run next.
-- Docs, comments, and generated files are ASCII only.
 - Never add Sony SDK files, firmware, keys, games, or anything that bypasses
   licensing. Toolchain entries must point at open-source releases.
 
