@@ -209,3 +209,57 @@ fn new_refuses_to_overwrite() {
     assert!(!output.status.success());
     assert!(String::from_utf8_lossy(&output.stderr).contains("already exists"));
 }
+
+#[test]
+fn validate_accepts_generated_patch() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let work = dir.path().join("work");
+    std::fs::create_dir_all(&work).unwrap();
+
+    let mut cmd = orbis(&home);
+    cmd.current_dir(&work).args([
+        "new",
+        "fix",
+        "--template",
+        "patch",
+        "--title-id",
+        "CUSA12345",
+    ]);
+    run(&mut cmd);
+
+    let mut cmd = orbis(&home);
+    cmd.current_dir(work.join("fix")).arg("validate");
+    run(&mut cmd);
+}
+
+#[test]
+fn validate_rejects_broken_patch() {
+    let dir = tempfile::tempdir().unwrap();
+    let home = dir.path().join("home");
+    std::fs::create_dir_all(&home).unwrap();
+    let work = dir.path().join("work");
+    std::fs::create_dir_all(&work).unwrap();
+
+    let mut cmd = orbis(&home);
+    cmd.current_dir(&work).args([
+        "new",
+        "fix",
+        "--template",
+        "patch",
+        "--title-id",
+        "CUSA12345",
+    ]);
+    run(&mut cmd);
+
+    std::fs::write(work.join("fix/CUSA12345.xml"), "<Patch>").unwrap();
+
+    let output = orbis(&home)
+        .current_dir(work.join("fix"))
+        .arg("validate")
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("not valid xml"));
+}

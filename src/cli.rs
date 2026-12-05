@@ -33,6 +33,12 @@ pub enum Command {
     Build(BuildArgs),
     /// Read and write param.sfo files
     Sfo(SfoArgs),
+    /// Validate orbis.toml and project files
+    Validate,
+    /// Print shell completions
+    Completions(CompletionsArgs),
+    /// Update orbis to the latest release
+    SelfUpdate,
 }
 
 #[derive(Debug, Args)]
@@ -176,4 +182,11 @@ pub enum SfoCommand {
         #[arg(long)]
         int: bool,
     },
+}
+
+#[derive(Debug, Args)]
+pub struct CompletionsArgs {
+    /// Shell to generate completions for
+    #[arg(value_enum)]
+    pub shell: clap_complete::Shell,
 }

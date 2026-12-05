@@ -1,7 +1,10 @@
 pub mod build;
+pub mod completions;
 pub mod doctor;
 pub mod env;
 pub mod new;
+pub mod self_update;
 pub mod sfo;
 pub mod template;
 pub mod toolchain;
+pub mod validate;

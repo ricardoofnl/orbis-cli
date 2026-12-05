@@ -53,6 +53,9 @@ Implemented:
 | `orbis sfo dump <file>` | Prints every key in a `param.sfo` |
 | `orbis sfo new <file> --title ...` | Creates a minimal game `param.sfo` |
 | `orbis sfo edit <file> <key> <value> [--int]` | Sets one key in a `param.sfo` |
+| `orbis validate` | Checks `orbis.toml`, `sce_sys`, and cheat or patch files |
+| `orbis completions <shell>` | Prints shell completions |
+| `orbis self-update` | Updates the binary from the latest GitHub release |
 
 ### Templates
 
@@ -99,11 +102,14 @@ tools that are not part of the open-source SDKs this project supports, so
 Planned:
 
 ```text
-orbis validate
 orbis send <file> --ip <ip> --port <port>
-orbis completions <shell>
-orbis self-update
 ```
+
+## Docs
+
+- [docs/design.md](docs/design.md): architecture and verified toolchain facts
+- [docs/registry.md](docs/registry.md): adding toolchains and templates
+- [CONTRIBUTING.md](CONTRIBUTING.md): development setup and rules
 
 ## Legal
 

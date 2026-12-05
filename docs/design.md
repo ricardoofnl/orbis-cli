@@ -183,6 +183,8 @@ marked TODO rather than guessed.
 - Verified after M5: the generated `param.sfo` is accepted by LibOrbisPkg's own
   `sfo_listentries`; the PS4 template builds ELF and `eboot.bin`; the PS5
   template builds a 112 KB ELF; the plugin template builds a 52 KB `.prx`.
+- `orbis self-update` is implemented but unverified: the project has no
+  published releases yet, so the command reports that and exits non-zero.
 
 ## Milestones
 
@@ -191,5 +193,5 @@ marked TODO rather than guessed.
 3. ps5-payload-sdk and GoldHEN SDK entries, `env` coverage. Done.
 4. Templates and `new`. Done.
 5. SFO writer and `build elf|eboot|pkg`. Done.
-6. `validate`, completions, self-update, CI, full docs.
+6. `validate`, completions, self-update, CI, full docs. Done.
 7. Optional: `send`, third-party registry plugins.
