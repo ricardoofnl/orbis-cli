@@ -7,8 +7,10 @@ use sha2::{Digest, Sha256};
 
 fn orbis(home: &Path) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_orbis"));
-    // dirs uses USERPROFILE on windows and HOME elsewhere
-    cmd.env("HOME", home).env("USERPROFILE", home);
+    // ORBIS_HOME works on every OS; dirs ignores env vars on windows
+    cmd.env("ORBIS_HOME", home)
+        .env("HOME", home)
+        .env("USERPROFILE", home);
     cmd
 }
 

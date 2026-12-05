@@ -70,7 +70,7 @@ Implemented:
 `orbis new` writes `orbis.toml`, a `Makefile`, and a `README.md` into every
 project. `orbis build` reads `orbis.toml`, so the Makefile is optional.
 
-State lives in `~/.orbis`:
+State lives in `~/.orbis`. Set `ORBIS_HOME` to point somewhere else:
 
 ```text
 ~/.orbis/

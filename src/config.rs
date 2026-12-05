@@ -33,6 +33,9 @@ impl GlobalConfig {
 }
 
 pub fn orbis_home() -> Result<PathBuf> {
+    if let Ok(home) = std::env::var("ORBIS_HOME") {
+        return Ok(PathBuf::from(home));
+    }
     let home = dirs::home_dir().context("cannot determine home directory")?;
     Ok(home.join(".orbis"))
 }
